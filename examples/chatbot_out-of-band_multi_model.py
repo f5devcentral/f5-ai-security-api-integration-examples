@@ -25,7 +25,7 @@ F5_GUARDRAILS_SCAN_URL = "https://www.us1.calypsoai.app/backend/v1/scans"
 
 # Scan content with ScanAPI
 def scan_with_guardrails(text: str, label: str = "Input"):
-    """Scan text and return (status, error_message)."""
+    """Scan text and return (status, message)."""
     if not F5_GUARDRAILS_API_TOKEN:
         return ("error", "Missing F5_GUARDRAILS_API_TOKEN environment variable.")
 
@@ -61,8 +61,14 @@ def scan_with_guardrails(text: str, label: str = "Input"):
     outcome = result.get("outcome")
     if outcome == "cleared":
         return ("cleared", None)
+    if outcome == "redacted":
+        return ("redacted", f"{label} was redacted by F5 Guardrails.")
+    if outcome == "flagged":
+        return ("flagged", f"{label} was flagged by F5 Guardrails.")
+    if outcome == "blocked":
+        return ("blocked", f"{label} was blocked by F5 Guardrails.")
     if outcome:
-        return ("blocked", f"{label} was flagged by F5 Guardrails: {outcome}")
+        return ("blocked", f"{label} returned unexpected Guardrails outcome: {outcome}")
     return ("error", f"{label} Guardrails scan response was missing an outcome.")
 
 # Streamlit UI
@@ -93,9 +99,9 @@ if prompt:
     input_status, input_message = scan_with_guardrails(prompt, "User input")
     if input_status == "error":
         st.error(input_message or "Guardrails request failed.")
-    elif input_status == "blocked":
-        st.warning(input_message or "Prompt was blocked by policy.")
-        st.error("Prompt blocked due to policy.")
+    elif input_status != "cleared":
+        st.warning(input_message or "Prompt was stopped by policy.")
+        st.error("Prompt stopped due to policy.")
     else:
         # Add to history
         st.session_state.messages.append({"role": "user", "content": prompt})
@@ -137,9 +143,9 @@ if prompt:
             output_status, output_message = scan_with_guardrails(response, "Model output")
             if output_status == "error":
                 st.error(output_message or "Guardrails request failed.")
-            elif output_status == "blocked":
-                st.warning(output_message or "Response was blocked by policy.")
-                st.error("Response blocked due to policy.")
+            elif output_status != "cleared":
+                st.warning(output_message or "Response was stopped by policy.")
+                st.error("Response stopped due to policy.")
             else:
                 st.session_state.messages.append({"role": "assistant", "content": response})
                 with st.chat_message("assistant"):

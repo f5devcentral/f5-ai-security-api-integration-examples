@@ -26,7 +26,7 @@ if not OPENAI_API_KEY:
 
 # Sends the prompt to F5 Guardrails ScanAPI and normalizes outcome to:
 # - cleared: no guardrail triggered
-# - flagged: at least one guardrail triggered
+# - flagged: at least one guardrail triggered when flagOnly is true or omitted
 # - blocked: a blocking guardrail triggered when flagOnly is false
 # - redacted: a guardrail redacted the input and may return redactedInput
 def scan_prompt(prompt: str):
@@ -88,19 +88,31 @@ def scan_prompt(prompt: str):
     if outcome == "redacted":
         if redacted_input:
             return {
-                "status": "flagged",
-                "message": "Prompt flagged by Guardrails (redacted). Forwarding redactedInput to model.",
+                "status": "redacted",
+                "message": "Prompt redacted by Guardrails. Forwarding redactedInput to model.",
                 "forward_input": redacted_input,
             }
         return {
+            "status": "redacted",
+            "message": "Prompt redacted by Guardrails, but redactedInput is missing. Not forwarding.",
+            "forward_input": None,
+        }
+    if outcome == "flagged":
+        return {
             "status": "flagged",
-            "message": "Prompt flagged by Guardrails (redacted), but redactedInput is missing. Not forwarding.",
+            "message": "Prompt flagged by Guardrails. Not forwarding to model.",
+            "forward_input": None,
+        }
+    if outcome == "blocked":
+        return {
+            "status": "blocked",
+            "message": "Prompt blocked by Guardrails. Not forwarding to model.",
             "forward_input": None,
         }
     if outcome:
         return {
-            "status": "flagged",
-            "message": f"Prompt flagged by Guardrails ({outcome}). Not forwarding to model.",
+            "status": outcome,
+            "message": f"Prompt returned unexpected Guardrails outcome ({outcome}). Not forwarding to model.",
             "forward_input": None,
         }
     return {
