@@ -40,6 +40,7 @@ def scan_prompt(prompt: str):
             },
             json={
                 "input": prompt,
+                "scanDirection": "request",
                 "flagOnly": False,
                 "externalMetadata": {"allan_key": "test value", "user_id": "1234"},
             },

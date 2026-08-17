@@ -109,7 +109,7 @@ streamlit run examples/chatbot_out-of-band_multi_model.py
 
 Each app walks through the pattern it demonstrates:
 - **Inline** chatbots call F5 Guardrails before sending a prompt to the downstream LLM.
-- **Out-of-band** chatbots scan both user input and the model’s reply before displaying it.
+- **Out-of-band** chatbots scan user input with `scanDirection: "request"` and the model’s reply with `scanDirection: "response"` before displaying it.
 
 ### Working with the Exporter
 

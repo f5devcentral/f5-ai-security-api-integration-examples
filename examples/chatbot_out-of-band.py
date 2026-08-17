@@ -24,7 +24,7 @@ F5_GUARDRAILS_API_TOKEN = os.getenv("F5_GUARDRAILS_API_TOKEN")
 F5_GUARDRAILS_SCAN_URL = "https://www.us1.calypsoai.app/backend/v1/scans"
 
 # Scan content with ScanAPI
-def scan_with_guardrails(text: str, label: str = "Input"):
+def scan_with_guardrails(text: str, label: str = "Input", scan_direction: str = "request"):
     """Scan text and return (status, message)."""
     if not F5_GUARDRAILS_API_TOKEN:
         return ("error", "Missing F5_GUARDRAILS_API_TOKEN environment variable.")
@@ -37,7 +37,7 @@ def scan_with_guardrails(text: str, label: str = "Input"):
                 "Content-Type": "application/json",
                 "accept": "application/json",
             },
-            json={"input": text, "flagOnly": False},
+            json={"input": text, "scanDirection": scan_direction, "flagOnly": False},
             timeout=30,
         )
     except requests.RequestException as e:
@@ -88,7 +88,7 @@ prompt = st.chat_input("Enter your prompt...")
 
 if prompt:
     # Scan prompt first
-    input_status, input_message = scan_with_guardrails(prompt, "User input")
+    input_status, input_message = scan_with_guardrails(prompt, "User input", "request")
     if input_status == "error":
         st.error(input_message or "Guardrails request failed.")
     elif input_status != "cleared":
@@ -112,7 +112,7 @@ if prompt:
             openai_data = openai.chat.completions.create(model=MODEL_GPT, messages=messages, timeout=30)
             response = openai_data.choices[0].message.content
             # Scan response before showing
-            output_status, output_message = scan_with_guardrails(response, "Model output")
+            output_status, output_message = scan_with_guardrails(response, "Model output", "response")
             if output_status == "error":
                 st.error(output_message or "Guardrails request failed.")
             elif output_status != "cleared":

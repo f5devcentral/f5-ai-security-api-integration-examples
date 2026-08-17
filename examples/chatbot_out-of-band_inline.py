@@ -33,13 +33,18 @@ F5_GUARDRAILS_PROVIDER = "gpt-4o-mini"
 
 
 # Scan content with ScanAPI
-def scan_with_guardrails(text: str, project_id: Optional[str] = None, label: str = "Input"):
+def scan_with_guardrails(
+    text: str,
+    project_id: Optional[str] = None,
+    label: str = "Input",
+    scan_direction: str = "request",
+):
     """Scan text and return (status, message)."""
     api_token = CALYPSOAI_TOKEN or PROJECT_A_API_TOKEN
     if not api_token:
         return ("error", "Missing CALYPSOAI_TOKEN, F5_API_TOKEN, or PROJECT_A_API_TOKEN environment variable.")
 
-    payload = {"input": text, "flagOnly": False}
+    payload = {"input": text, "scanDirection": scan_direction, "flagOnly": False}
     if project_id:
         payload["project"] = project_id
 
@@ -163,6 +168,7 @@ if prompt:
         prompt,
         SCAN_PROJECT_ID,
         "User input",
+        "request",
     )
     if input_status == "error":
         st.error(input_message or "Guardrails request failed.")
